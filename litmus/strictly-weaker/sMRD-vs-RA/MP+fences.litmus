@@ -1,0 +1,17 @@
+C MP+fences
+"Message passing through release and acquire fences over relaxed accesses.
+ RC11's fences synchronise, so it forbids r1=1, r2=0; sMRD's fences synchronise
+ as RC11's. RA has no fences: its sw relates release writes to acquire reads
+ only, so hb is po and RA allows the outcome."
+{ }
+P0 (atomic_int* x, atomic_int* y) {
+  atomic_store_explicit(x,1,memory_order_relaxed);
+  atomic_thread_fence(memory_order_release);
+  atomic_store_explicit(y,1,memory_order_relaxed);
+}
+P1 (atomic_int* x, atomic_int* y) {
+  int r1 = atomic_load_explicit(y,memory_order_relaxed);
+  atomic_thread_fence(memory_order_acquire);
+  int r2 = atomic_load_explicit(x,memory_order_relaxed);
+}
+exists (1:r1=1 /\ 1:r2=0)

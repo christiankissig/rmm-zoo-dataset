@@ -52,7 +52,7 @@ eval $(opam env)
 ./run.sh                     # runs all herd7 tests, prints PASS/FAIL vs expected
 ```
 
-Expected: `65 passed, 0 failed`. The suite runs on every push and pull request
+Expected: `93 passed, 0 failed`. The suite runs on every push and pull request
 (see [`.github/workflows/litmus.yml`](../.github/workflows/litmus.yml)). The
 Java/OCaml/MoRDor tests, and the research-model pairs that have no herd7 model
 (see below), are run or documented from their own directories (see those

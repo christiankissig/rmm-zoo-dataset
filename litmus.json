@@ -615,6 +615,47 @@
       }
     ]
   },
+  "sMRD|RA": {
+    "relationship": "strictly-weaker",
+    "summary": "Distinguishing behaviour: coherence and synchronisation for relaxed accesses and fences.",
+    "tests": [
+      {
+        "name": "CoRR+rlx",
+        "file": "CoRR+rlx.lit",
+        "lang": "smrd",
+        "tool": "mordor",
+        "code": "// CoRR with relaxed accesses -- where sMRD and RA part.\n//\n// rmm-zoo edge: sMRD strictly stronger than RA; sMRD incomparable with SRA.\n// Source: the coherence shape CoRR (Alglave, Maranget & Tautschnig, TOPLAS\n//         2014); RA, SRA and WRA as Lahav & Boker, TOPLAS 2022, Table 1.\n//\n// The reader sees x = 2 and then x = 1, against the writer's program order.\n// RC11's coherence makes hb;eco irreflexive over every access, relaxed ones\n// included: W(x,1) -po-> W(x,2) forces mo, and the second read then reads an\n// mo-earlier write than the first. RA's coherence axioms are stated over\n// hb = (po u sw)+, and sw relates only release writes to acquire reads; a\n// relaxed rf adds nothing to hb, so W(x,2) is not hb-before the second read and\n// read-coherence does not apply. RA, SRA and WRA allow the outcome.\n//\n// Asserted below, by source:\n//   the models' definitions:\n//     sMRD forbids. Its coherence axiom is RC11's.\n//     RC11 forbids. hb;eco is irreflexive for relaxed accesses too.\n//     RA, SRA and WRA allow. A relaxed rf does not synchronise.\nx := 0;\n{\n  x.store(1, rlx);\n  x.store(2, rlx)\n} ||| {\n  r1 := x.load(rlx);\n  r2 := x.load(rlx)\n}\n%%\nallow (r1 = 2 && r2 = 1) [RA, SRA, WRA]\nforbid (r1 = 2 && r2 = 1) [sMRD, RC11]\n"
+      },
+      {
+        "name": "CoRR+rlx",
+        "file": "CoRR+rlx.litmus",
+        "lang": "smrd",
+        "tool": "herd7",
+        "code": "C CoRR+rlx\n\"CoRR over relaxed accesses. RC11's coherence (hb;eco irreflexive) forbids the\n reader seeing x=2 then x=1 against the writer's program order; sMRD's coherence\n axiom is RC11's. RA's coherence is over hb = (po u sw)+, sw relates only\n release writes to acquire reads, so a relaxed rf adds nothing to hb and RA\n allows the outcome.\"\n{ }\nP0 (atomic_int* x) {\n  atomic_store_explicit(x,1,memory_order_relaxed);\n  atomic_store_explicit(x,2,memory_order_relaxed);\n}\nP1 (atomic_int* x) {\n  int r1 = atomic_load_explicit(x,memory_order_relaxed);\n  int r2 = atomic_load_explicit(x,memory_order_relaxed);\n}\nexists (1:r1=2 /\\ 1:r2=1)\n"
+      },
+      {
+        "name": "CoRR2+rlx",
+        "file": "CoRR2+rlx.lit",
+        "lang": "smrd",
+        "tool": "mordor",
+        "code": "// CoRR2 (readers disagree) with relaxed accesses.\n//\n// rmm-zoo edge: sMRD strictly stronger than RA; sMRD incomparable with SRA.\n// Source: the coherence shape CoRR2 (Alglave, Maranget & Tautschnig, TOPLAS\n//         2014); RA, SRA and WRA as Lahav & Boker, TOPLAS 2022, Table 1.\n//\n// Two writers, two readers, and the readers see the writes in opposite orders.\n// RC11's coherence orders the writes in mo and forbids one reader from going\n// against it. With relaxed accesses no rf synchronises, so RA's hb is po and\n// neither write is hb-before a read: RA, SRA and WRA allow it.\n// CoRR2+rel+acq is the same program with synchronising accesses.\n//\n// Asserted below, by source:\n//   the models' definitions:\n//     sMRD forbids. Its coherence axiom is RC11's.\n//     RC11 forbids. hb;eco is irreflexive for relaxed accesses too.\n//     RA, SRA and WRA allow. A relaxed rf does not synchronise.\nx := 0;\n{\n  x.store(1, rlx)\n} ||| {\n  x.store(2, rlx)\n} ||| {\n  r1 := x.load(rlx);\n  r2 := x.load(rlx)\n} ||| {\n  r3 := x.load(rlx);\n  r4 := x.load(rlx)\n}\n%%\nallow (r1 = 1 && r2 = 2 && r3 = 2 && r4 = 1) [RA, SRA, WRA]\nforbid (r1 = 1 && r2 = 2 && r3 = 2 && r4 = 1) [sMRD, RC11]\n"
+      },
+      {
+        "name": "MP+fences",
+        "file": "MP+fences.lit",
+        "lang": "smrd",
+        "tool": "mordor",
+        "code": "// Message passing through release and acquire fences.\n//\n// rmm-zoo edge: sMRD strictly stronger than RA.\n// Source: RC11's fence synchronisation (Lahav, Vafeiadis, Kang, Hur & Dreyer,\n//         PLDI 2017); RA, SRA and WRA as Lahav & Boker, TOPLAS 2022, Table 1.\n//\n// The flag accesses are relaxed; the release and acquire fences around them\n// synchronise under RC11 and sMRD, so W(x,1) happens-before the read of x and\n// reading x = 0 breaks coherence. RA, SRA and WRA have no fences: their sw\n// relates release writes to acquire reads only, so here hb is po and the\n// outcome is allowed.\n//\n// Asserted below, by source:\n//   the models' definitions:\n//     sMRD forbids. Its fences synchronise as RC11's.\n//     RC11 forbids. The fences synchronise.\n//     RA, SRA and WRA allow. Fences do not synchronise.\nx := 0;\ny := 0;\n{\n  x.store(1, rlx);\n  fence(rel);\n  y.store(1, rlx)\n} ||| {\n  r1 := y.load(rlx);\n  fence(acq);\n  r2 := x.load(rlx)\n}\n%%\nallow (r1 = 1 && r2 = 0) [RA, SRA, WRA]\nforbid (r1 = 1 && r2 = 0) [sMRD, RC11]\n"
+      },
+      {
+        "name": "MP+fences",
+        "file": "MP+fences.litmus",
+        "lang": "smrd",
+        "tool": "herd7",
+        "code": "C MP+fences\n\"Message passing through release and acquire fences over relaxed accesses.\n RC11's fences synchronise, so it forbids r1=1, r2=0; sMRD's fences synchronise\n as RC11's. RA has no fences: its sw relates release writes to acquire reads\n only, so hb is po and RA allows the outcome.\"\n{ }\nP0 (atomic_int* x, atomic_int* y) {\n  atomic_store_explicit(x,1,memory_order_relaxed);\n  atomic_thread_fence(memory_order_release);\n  atomic_store_explicit(y,1,memory_order_relaxed);\n}\nP1 (atomic_int* x, atomic_int* y) {\n  int r1 = atomic_load_explicit(y,memory_order_relaxed);\n  atomic_thread_fence(memory_order_acquire);\n  int r2 = atomic_load_explicit(x,memory_order_relaxed);\n}\nexists (1:r1=1 /\\ 1:r2=0)\n"
+      }
+    ]
+  },
   "ARM|POWER": {
     "relationship": "incomparable",
     "summary": "ARM (here ARMv7, herd7's arm.cat) and POWER (ppc.cat) are both non-multi-copy-atomic and very weak. Their incomparability is not visible on plain accesses with dependencies.",
@@ -901,6 +942,40 @@
         "lang": "smrd",
         "tool": "herd7",
         "code": "C LB-relaxed\n\"Plain load buffering, all relaxed. RC11's no-thin-air axiom acyclic(po | rf)\n forbids ALL of LB; IMM (hardware-oriented) allows it, forbidding only genuine\n dependency cycles. Verifiable RC11 side: herd7 -model rc11.cat (=> Never).\n IMM side is from Podkopaev et al. (=> allowed); IMM is not shipped with herd7.\"\n{ int x=0; int y=0; }\nP0 (atomic_int* x, atomic_int* y) {\n  int r1 = atomic_load_explicit(x,memory_order_relaxed);\n  atomic_store_explicit(y,1,memory_order_relaxed);\n}\nP1 (atomic_int* x, atomic_int* y) {\n  int r2 = atomic_load_explicit(y,memory_order_relaxed);\n  atomic_store_explicit(x,1,memory_order_relaxed);\n}\nexists (0:r1=1 /\\ 1:r2=1)\n"
+      }
+    ]
+  },
+  "sMRD|SRA": {
+    "relationship": "incomparable",
+    "summary": "Each model allows a behaviour the other forbids.",
+    "tests": [
+      {
+        "name": "2+2W+rel+acq",
+        "file": "2+2W+rel+acq.lit",
+        "lang": "smrd",
+        "tool": "mordor",
+        "code": "// 2+2W in the release-acquire fragment -- the SRA-vs-RA separating behaviour.\n//\n// rmm-zoo edge: SRA strictly weaker than RA is refuted by this; it is the\n//               witness for the RA-vs-SRA ordering edge.\n// Source: Lahav, Giannarakis & Vafeiadis, \"Taming Release-Acquire Consistency\"\n//         (POPL 2016); Lahav & Boker, \"What's Decidable about Causally\n//         Consistent Shared Memory?\" (TOPLAS 2022), Ex. 3.6.\n//         Vendored shape: rmm-zoo litmus/strictly-weaker/SRA-vs-RA/2+2W.\n//\n// Each thread writes both locations and then reads the OTHER thread's write to\n// the location it wrote second. Reading r0 = r1 = 1 forces mo to run against\n// program order on both locations, closing a cycle in (hb u mo):\n//   W(x,1) -po-> W(y,2) -mo-> W(y,1) -po-> W(x,2) -mo-> W(x,1).\n// SRA's strong-write-coherence forbids that cycle. RA's write-coherence only\n// forbids mo;hb, and neither mo step is followed by hb back to its source, so\n// RA ALLOWS it.\n//\n// Reference verdicts: RA and WRA ALLOW. SRA and SC FORBID.\n//\n// Asserted below, by source:\n//   herd7 on the zoo's cat models, run on this program: SC forbids, TSO\n//     forbids, Coherence allows, RC11 allows, RC17 allows, OD-LSO allows, RA\n//     allows, SRA forbids, WRA allows.\n//   the zoo's equivalence and ordering edges:\n//     VbD forbids. Equivalent to SC (zoo edge).\n//     x86-TSO forbids. Equivalent to TSO (zoo edge).\n//     ClightTSO forbids. Equivalent to TSO (zoo edge).\n//     RC11z allows. Equivalent to RC11 (zoo edge).\n//     MRD allows. RC11 allows it, and MRD is weaker than RC11 (zoo edge RC11 ->\n//       MRD).\n//     CC allows. Equivalent to WRA on the release-acquire fragment (zoo edge\n//       WRA = CC).\n//     Slow allows. Coherence allows it, and Slow is weaker.\n//     Local allows. Slow allows it, and Local is weaker.\n//   the models' definitions:\n//     sMRD allows. Its coherence axiom is RC11's, which allows it.\n//     MW allows. MW alone rejects nothing: a read sees only the write it read.\n//   Not asserted, for want of a verdict to check against: PC, PRAM, Causal,\n//     POCausal, RYW, MR, WFR. C11 and C++17 are not implemented in MoRDor.\nx := 0;\ny := 0;\n{\n  x.store(1, rel);\n  y.store(2, rel);\n  r0 := y.load(acq)\n} ||| {\n  y.store(1, rel);\n  x.store(2, rel);\n  r1 := x.load(acq)\n}\n%%\nallow (r0 = 1 && r1 = 1) [Coherence, RC11, RC11z, RC17, OD-LSO, MRD, RA, WRA,\n                          CC, Slow, Local, MW, sMRD]\nforbid (r0 = 1 && r1 = 1) [SC, VbD, TSO, x86-TSO, ClightTSO, SRA]\n"
+      },
+      {
+        "name": "2+2W",
+        "file": "2+2W.litmus",
+        "lang": "smrd",
+        "tool": "herd7",
+        "code": "C 2+2W\n\"Two threads each write to both locations and then read the OTHER thread's write\n to the location it wrote second.  Reading a=b=1 forces mo to run against program\n order on both locations -- W(y,2) mo W(y,1) and W(x,2) mo W(x,1) -- closing a\n cycle in (hb u mo):  W(x,1) -po-> W(y,2) -mo-> W(y,1) -po-> W(x,2) -mo-> W(x,1).\n SRA's strong-write-coherence forbids that cycle.  RA's write-coherence only\n forbids mo;hb, and neither mo step is followed by hb back to its source, so RA\n ALLOWS the outcome.  This is the separating behaviour of Lahav et al., POPL 2016,\n tabulated as Ex. 3.6 in Lahav & Boker, TOPLAS 2022.\"\n{ }\nP0 (atomic_int* x, atomic_int* y) {\n  atomic_store_explicit(x,1,memory_order_release);\n  atomic_store_explicit(y,2,memory_order_release);\n  int r0 = atomic_load_explicit(y,memory_order_acquire);\n}\nP1 (atomic_int* x, atomic_int* y) {\n  atomic_store_explicit(y,1,memory_order_release);\n  atomic_store_explicit(x,2,memory_order_release);\n  int r1 = atomic_load_explicit(x,memory_order_acquire);\n}\nexists (0:r0=1 /\\ 1:r1=1)\n"
+      },
+      {
+        "name": "CoRR+rlx",
+        "file": "CoRR+rlx.lit",
+        "lang": "smrd",
+        "tool": "mordor",
+        "code": "// CoRR with relaxed accesses -- where sMRD and RA part.\n//\n// rmm-zoo edge: sMRD strictly stronger than RA; sMRD incomparable with SRA.\n// Source: the coherence shape CoRR (Alglave, Maranget & Tautschnig, TOPLAS\n//         2014); RA, SRA and WRA as Lahav & Boker, TOPLAS 2022, Table 1.\n//\n// The reader sees x = 2 and then x = 1, against the writer's program order.\n// RC11's coherence makes hb;eco irreflexive over every access, relaxed ones\n// included: W(x,1) -po-> W(x,2) forces mo, and the second read then reads an\n// mo-earlier write than the first. RA's coherence axioms are stated over\n// hb = (po u sw)+, and sw relates only release writes to acquire reads; a\n// relaxed rf adds nothing to hb, so W(x,2) is not hb-before the second read and\n// read-coherence does not apply. RA, SRA and WRA allow the outcome.\n//\n// Asserted below, by source:\n//   the models' definitions:\n//     sMRD forbids. Its coherence axiom is RC11's.\n//     RC11 forbids. hb;eco is irreflexive for relaxed accesses too.\n//     RA, SRA and WRA allow. A relaxed rf does not synchronise.\nx := 0;\n{\n  x.store(1, rlx);\n  x.store(2, rlx)\n} ||| {\n  r1 := x.load(rlx);\n  r2 := x.load(rlx)\n}\n%%\nallow (r1 = 2 && r2 = 1) [RA, SRA, WRA]\nforbid (r1 = 2 && r2 = 1) [sMRD, RC11]\n"
+      },
+      {
+        "name": "CoRR+rlx",
+        "file": "CoRR+rlx.litmus",
+        "lang": "smrd",
+        "tool": "herd7",
+        "code": "C CoRR+rlx\n\"CoRR over relaxed accesses. RC11's coherence (hb;eco irreflexive) forbids the\n reader seeing x=2 then x=1 against the writer's program order; sMRD's coherence\n axiom is RC11's. RA's coherence is over hb = (po u sw)+, sw relates only\n release writes to acquire reads, so a relaxed rf adds nothing to hb and RA\n allows the outcome.\"\n{ }\nP0 (atomic_int* x) {\n  atomic_store_explicit(x,1,memory_order_relaxed);\n  atomic_store_explicit(x,2,memory_order_relaxed);\n}\nP1 (atomic_int* x) {\n  int r1 = atomic_load_explicit(x,memory_order_relaxed);\n  int r2 = atomic_load_explicit(x,memory_order_relaxed);\n}\nexists (1:r1=2 /\\ 1:r2=1)\n"
       }
     ]
   },
