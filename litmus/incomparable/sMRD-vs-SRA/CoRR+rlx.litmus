@@ -1,0 +1,16 @@
+C CoRR+rlx
+"CoRR over relaxed accesses. RC11's coherence (hb;eco irreflexive) forbids the
+ reader seeing x=2 then x=1 against the writer's program order; sMRD's coherence
+ axiom is RC11's. RA's coherence is over hb = (po u sw)+, sw relates only
+ release writes to acquire reads, so a relaxed rf adds nothing to hb and RA
+ allows the outcome."
+{ }
+P0 (atomic_int* x) {
+  atomic_store_explicit(x,1,memory_order_relaxed);
+  atomic_store_explicit(x,2,memory_order_relaxed);
+}
+P1 (atomic_int* x) {
+  int r1 = atomic_load_explicit(x,memory_order_relaxed);
+  int r2 = atomic_load_explicit(x,memory_order_relaxed);
+}
+exists (1:r1=2 /\ 1:r2=1)

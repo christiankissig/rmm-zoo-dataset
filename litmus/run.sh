@@ -168,6 +168,12 @@ check "HRF allows MP (scoped race)" Sometimes -c11 strictly-weaker/C11-vs-HRF/MP
 echo
 echo "=== incomparable: a test allowed in one model, forbidden in the other ==="
 
+echo "[sMRD vs SRA]  SRA allows relaxed CoRR; sMRD allows 2+2W (sMRD side in MoRDor)"
+check "SRA allows CoRR+rlx"     Sometimes -model "$M/sra.cat" incomparable/sMRD-vs-SRA/CoRR+rlx.litmus
+check "SRA forbids 2+2W"        Never     -model "$M/sra.cat" incomparable/sMRD-vs-SRA/2+2W.litmus
+check "  RC11 allows 2+2W"      Sometimes -model models/cpp/rc11.cat incomparable/sMRD-vs-SRA/2+2W.litmus
+check "  RC11 forbids CoRR+rlx" Never     -model models/cpp/rc11.cat incomparable/sMRD-vs-SRA/CoRR+rlx.litmus
+
 echo "[ARM vs POWER]  SB+lwsync (POWER-only barrier): POWER allows"
 check "POWER allows SB+lwsync" Sometimes -model ppc.cat               incomparable/ARM-vs-POWER/SB+lwsync.litmus
 
@@ -209,6 +215,15 @@ check "C++17 allows"           Sometimes -model models/cpp/cpp17.cat cpp_memory_
 check "C++20 forbids"          Never     -model models/cpp/cpp2w.cat cpp_memory_model/rs/mp-rs-st-eadd-atomics.cpp11.litmus
 
 # New nodes C++17 and RC17 (the cpp_memory_model variants), each placed by a clean,
+# sMRD vs RA. sMRD has no cat model, so its side is checked in MoRDor (see the
+# README); here herd7 checks RA allowing each witness and RC11 forbidding it, RC11's
+# coherence being sMRD's.
+echo "[sMRD vs RA]  relaxed coherence and fences: RA allows, sMRD (RC11's coherence) forbids"
+check "RA allows CoRR+rlx"      Sometimes -model "$M/ra.cat" strictly-weaker/sMRD-vs-RA/CoRR+rlx.litmus
+check "  RC11 forbids CoRR+rlx" Never     -model models/cpp/rc11.cat strictly-weaker/sMRD-vs-RA/CoRR+rlx.litmus
+check "RA allows MP+fences"     Sometimes -model "$M/ra.cat" strictly-weaker/sMRD-vs-RA/MP+fences.litmus
+check "  RC11 forbids MP+fences" Never    -model models/cpp/rc11.cat strictly-weaker/sMRD-vs-RA/MP+fences.litmus
+
 # by-construction witnessed strictly-weaker edge. C++17 sits below both C11 and RC17.
 echo "[C11 vs C++17]  release-seq narrowing: C11 forbids, C++17 allows"
 check "C11 forbids"            Never     -model models/cpp/cpp11.cat strictly-weaker/C11-vs-C++17/mp-rs-st-eadd-atomics.cpp11.litmus

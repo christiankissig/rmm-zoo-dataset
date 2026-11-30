@@ -1,0 +1,8 @@
+{
+  "from": "sMRD",
+  "to": "SRA",
+  "type": "incomparable",
+  "provenance": "litmus",
+  "evidence": "machine_run",
+  "note": "Both directions are machine-run in MoRDor, with herd7 checking the SRA side on litmus/models/sra.cat. SRA allows, sMRD forbids: CoRR over relaxed accesses, as for RA (see sMRD → RA): a relaxed rf does not synchronise, so SRA's hb is po, while sMRD's coherence axiom is RC11's and covers every access. sMRD allows, SRA forbids: 2+2W over release writes, the SRA/RA separating behaviour of Lahav et al., POPL 2016 (Lahav & Boker Ex. 3.6). The outcome closes a cycle in hb ∪ mo, which SRA's strong-write-coherence forbids; sMRD's coherence is RC11's, which allows it, as does RA."
+}

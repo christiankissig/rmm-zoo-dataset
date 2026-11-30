@@ -2673,6 +2673,22 @@
       "note": "Like MRD, Symbolic MRD repairs the C/C++ thin-air problem: it forbids the out-of-thin-air reads C11 permits while preserving the standard atomics compilation mappings, and it matches the ISO C/C++ semantic-dependency desiderata."
     },
     {
+      "from": "sMRD",
+      "to": "RA",
+      "type": "strictly_weaker",
+      "provenance": "litmus",
+      "evidence": "machine_run",
+      "note": "sMRD's coherence, atomicity and SC axioms are RC11's (its no-thin-air axiom and its elaborations are where it departs from RC11), and RC11's coherence (hb;eco irreflexive, hb = (po ∪ sw)⁺ with RC11's sw) implies RA's irr-hb, write-coherence and read-coherence (Lahav & Boker, Table 1), RA's sw being contained in RC11's. So every sMRD-consistent execution without elaborations is RA-consistent. With elaborations the containment is argued, not proved: a forwarded read becomes a read from the forwarding write and an elided write is placed immediately mo-before the write that overwrites it, which RA's axioms accept because neither forwarding nor write elision crosses a release. Strictness is machine-run: CoRR, CoRR2 and message passing through fences over relaxed accesses are allowed by RA and forbidden by sMRD, because a relaxed rf adds nothing to RA's hb and RA has no fences, while sMRD's coherence is RC11's for every access and its fences synchronise. MoRDor checks all three under both models; herd7 checks the RA side on litmus/models/ra.cat and the RC11 side, which is sMRD's coherence, on rc11.cat. Not separated here: RA also allows out-of-thin-air load buffering, which sMRD forbids, but neither herd7 nor MoRDor (whose RA check runs on sMRD's justified executions) can exhibit it."
+    },
+    {
+      "from": "sMRD",
+      "to": "SRA",
+      "type": "incomparable",
+      "provenance": "litmus",
+      "evidence": "machine_run",
+      "note": "Both directions are machine-run in MoRDor, with herd7 checking the SRA side on litmus/models/sra.cat. SRA allows, sMRD forbids: CoRR over relaxed accesses, as for RA (see sMRD → RA): a relaxed rf does not synchronise, so SRA's hb is po, while sMRD's coherence axiom is RC11's and covers every access. sMRD allows, SRA forbids: 2+2W over release writes, the SRA/RA separating behaviour of Lahav et al., POPL 2016 (Lahav & Boker Ex. 3.6). The outcome closes a cycle in hb ∪ mo, which SRA's strong-write-coherence forbids; sMRD's coherence is RC11's, which allows it, as does RA."
+    },
+    {
       "from": "x86-TSO",
       "to": "ClightTSO",
       "type": "equivalent",

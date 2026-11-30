@@ -1,0 +1,8 @@
+{
+  "from": "sMRD",
+  "to": "RA",
+  "type": "strictly_weaker",
+  "provenance": "litmus",
+  "evidence": "machine_run",
+  "note": "sMRD's coherence, atomicity and SC axioms are RC11's (its no-thin-air axiom and its elaborations are where it departs from RC11), and RC11's coherence (hb;eco irreflexive, hb = (po ∪ sw)⁺ with RC11's sw) implies RA's irr-hb, write-coherence and read-coherence (Lahav & Boker, Table 1), RA's sw being contained in RC11's. So every sMRD-consistent execution without elaborations is RA-consistent. With elaborations the containment is argued, not proved: a forwarded read becomes a read from the forwarding write and an elided write is placed immediately mo-before the write that overwrites it, which RA's axioms accept because neither forwarding nor write elision crosses a release. Strictness is machine-run: CoRR, CoRR2 and message passing through fences over relaxed accesses are allowed by RA and forbidden by sMRD, because a relaxed rf adds nothing to RA's hb and RA has no fences, while sMRD's coherence is RC11's for every access and its fences synchronise. MoRDor checks all three under both models; herd7 checks the RA side on litmus/models/ra.cat and the RC11 side, which is sMRD's coherence, on rc11.cat. Not separated here: RA also allows out-of-thin-air load buffering, which sMRD forbids, but neither herd7 nor MoRDor (whose RA check runs on sMRD's justified executions) can exhibit it."
+}
